@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+.antigravitycli/
+input_docs/
+qdrant_db/
+documents_process.json
+
+# Virtual environments
+.venv
+.env
+
+# md files
+funcion.md
+flujo_proyecto.md
