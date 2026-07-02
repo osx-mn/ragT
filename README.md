@@ -1,29 +1,35 @@
-# Sistema RAG Local con Detección de Intenciones
+# RAGT — RAG Template
 
-Este es un sistema local de generación aumentada por recuperación (RAG) que procesa documentos PDF de forma inteligente y responde preguntas basándose en su contenido o respondiendo de forma general, determinando dinámicamente la intención de la consulta mediante un LLM en Ollama.
+Plantilla base para construir sistemas RAG con modelos locales con Ollama y Qdrant como base de datos vectorial. (Se añadirán otras fuentes de modelos además de ollama)
 
-## 📖 Documentación Detallada del Flujo y Módulos
+## Requisitos
 
-He analizado todo el proyecto en profundidad y documentado de forma exhaustiva la arquitectura, el flujo de ejecución y cada uno de los módulos en el siguiente archivo:
+- Python 3.10+
+- [Ollama](https://ollama.com) corriendo localmente
+- [uv](https://github.com/astral-sh/uv)
 
-👉 **[Explicación Detallada del Flujo del Proyecto (flujo_proyecto.md)](file:///C:/Users/osxar/Documents/Python/ragT/flujo_proyecto.md)**
+## Instalación
 
-En ese documento encontrarás:
-- Diagramas de flujo en Mermaid (sincronización de documentos e intenciones RAG).
-- Análisis profundo de cada módulo y submódulo.
-- Configuración de las variables de entorno (`.env`).
-- Resumen del ciclo de vida de la ejecución paso a paso.
+```bash
+git clone https://github.com/usuario/ragt
+cd ragt
+uv sync
+```
 
-## 🚀 Requisitos e Inicio Rápido
+## Uso
 
-1. Asegúrate de tener configurado tu entorno virtual e instalar las dependencias con `uv` o `pip`.
-2. Configura tu archivo `.env` local.
-3. Coloca tus archivos PDF en la carpeta `input_docs` (se creará automáticamente al iniciar).
-4. Ejecuta el sistema:
-   ```bash
-   python main.py
-   ```
-5. También puedes depurar y auditar la base vectorial local ejecutando:
-   ```bash
-   python temporal.py
-   ```
+1. Coloca tus PDFs en `input_docs/`
+2. Configura `config.yaml` con tus modelos y rutas
+3. Ejecuta:
+
+```bash
+uv run python main.py
+```
+
+## Estructura
+
+```
+procesar_documentos → db_vectorial → gestionar_archivos
+                                            ↓
+                          main → ollama_connection → rag
+```
