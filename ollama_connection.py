@@ -1,35 +1,31 @@
 from langchain_ollama import ChatOllama
-from dotenv import load_dotenv
-import os
+import yaml
 
-load_dotenv()
+with open("config.yaml", "r") as f:
+    config = yaml.safe_load(f)
 
-PROMPT_INTENT= os.getenv("INTENT")
-LLM_MODEL = os.getenv("LLM_MODEL")
+LLM_MODEL = config["models"]["llm"]
 
-#===== CHAT =====#
+with open(config["prompts"]["intent"], "r") as f:
+    PROMPT_INTENT = f.read()
+
+with open(config["prompts"]["rewriting"], "r") as f:
+    PROMPT_REWRITING = f.read()
+
+llm = ChatOllama(model=LLM_MODEL, temperature=0)
+
 def chat(ask, prompt_instruction):
-    llm = ChatOllama(
-        model=LLM_MODEL,
-        temperature=0
-    )
-
     try:
-        response= llm.invoke(prompt_instruction+ask)
+        response = llm.invoke(prompt_instruction + ask)
         return response.content
     except Exception as e:
-        print(f"Error de conección con Ollama: {e}")
+        print(f"Error de conexión con Ollama: {e}")
         return None
+    
+#========== WRAPPERS ==========#
 
 def intent(ask):
-    llm = ChatOllama(
-        model=LLM_MODEL,
-        temperature=0
-    )
+    return chat(ask, PROMPT_INTENT)
 
-    try:
-        response= llm.invoke(PROMPT_INTENT+ask)
-        return response.content
-    except Exception as e:
-        print(f"Error de conección con Ollama: {e}")
-        return None
+def reescribir_query(ask):
+    return chat(ask, PROMPT_REWRITING)

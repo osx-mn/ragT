@@ -1,0 +1,1 @@
+Responde la siguiente pregunta {user_ask} Respecto a los siguientes documentos {documents}

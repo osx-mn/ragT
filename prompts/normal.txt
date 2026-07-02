@@ -1,0 +1,1 @@
+Responde de forma corta y cordial a la siguiente pregunta {user_ask}

@@ -1,56 +1,54 @@
-from gestionar_archivos import db, Document
 from ollama_connection import chat
-from buscar_documentos import buscar_documentos, rerank
-from dotenv import load_dotenv
-import os
+from rag import buscar_documentos, rerank, reescribir_query
+import yaml
 
-prompt_instructions= os.getenv("NORMAL_PROMPT")
-documents_prompt= os.getenv("DOCUMENTS_PROMPT")
+with open("config.yaml", "r") as f:
+    config = yaml.safe_load(f)
 
-def comprobar_documentos_almacenados():
-    docs = db.all()
-    #imprimir lista de documentos almacenados
-    if docs:
-        print(f"Documentos almacenados ({len(docs)}):")
-        for doc in docs:
-            print(f"  - {doc['nombre']}{doc['tipo']}")
-    else:
-        print("No hay documentos almacenados.")
-    return docs
+with open(config["prompts"]["normal"], "r") as f:
+    NORMAL_PROMPT = f.read()
 
-def capturar_intension(intent, message, vectorstore=None):
+with open(config["prompts"]["documents"], "r") as f:
+    DOCUMENTS_PROMPT = f.read()
+
+#===== FUNCIONES INTERNAS =====# 
+
+def _responder_con_documentos(docs, message):
+    if not docs:
+        return "\nNo se encontraron documentos relevantes para responder la pregunta."
+
+    contexto = "\n\n".join(
+        f"Documento: {doc.metadata.get('source', 'Desconocido')}\nContenido: {doc.page_content}"
+        for doc in docs
+    )
+
+    pregunta_formateada = DOCUMENTS_PROMPT.replace("{user_ask}", message).replace("{documents}", contexto)
+    response = chat(pregunta_formateada, "")
+    return f"\nRespuesta:\n{response}" if response else "\nNo se pudo generar una respuesta."
+
+def _buscar_documentos(message, vectorstore, rewriting=True, reranking=True):
+    if vectorstore is None:
+        return "\nNo hay vectorstore disponible para buscar documentos."
+
+    query = reescribir_query(message) if rewriting else message
+    docs = buscar_documentos(query, vectorstore)
+
+    if reranking:
+        docs = rerank(query, docs)
+
+    return _responder_con_documentos(docs, message)
+
+def _responder_sin_documentos(message):
+    response = chat(message, NORMAL_PROMPT)
+    return f"\nRespuesta:\n{response}" if response else "\nNo se pudo generar una respuesta."
+
+#===== DISPATCHER =====# 
+
+def capturar_intension(intent, message, vectorstore=None, rewriting=True, reranking=True):
     match intent:
-        case "comprobar_documentos_almacenados_antes_de_buscar":
-            comprobar_documentos_almacenados()
-
-            if vectorstore is not None:
-                prompt_sumary = chat("resumir pregunta para mejorar recuperación de documentos: "+message, documents_prompt)
-                docs = buscar_documentos(prompt_sumary, vectorstore)
-                print("Documentos recuperados de Qdrant (similitud coseno):")
-                for doc in docs:
-                    print(f"  - {doc.page_content[:80]}...")
-
-                docs_reranked = rerank(message, docs, top_n=3)
-                print("\nDocumentos reordenados por relevancia (CrossEncoder):")
-                for doc in docs_reranked:
-                    print(f"  - {doc.page_content[:80]}...")
-
-                return docs_reranked
-
         case "buscar_documentos":
-            prompt_sumary= chat("resumir pregunta para mejorar recuperación de documentos: "+message, documents_prompt)
-            docs = buscar_documentos(prompt_sumary, vectorstore)
-            print("Documentos recuperados de Qdrant (similitud coseno):")
-            for doc in docs:
-                print(f"  - {doc.page_content[:80]}...")
-
-            docs_reranked = rerank(message, docs, top_n=3)
-            print("\nDocumentos reordenados por relevancia (CrossEncoder):")
-            for doc in docs_reranked:
-                print(f"  - {doc.page_content[:80]}...")
-
-            return docs_reranked
+            return _buscar_documentos(message, vectorstore, rewriting, reranking)
         case "responder_sin_documentos":
-            return chat(message, prompt_instructions)
+            return _responder_sin_documentos(message)
         case _:
-            print(f"Intención no reconocida: {intent}")
+            return f"\nIntención no reconocida: {intent}"

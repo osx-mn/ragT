@@ -1,0 +1,38 @@
+# ============================================================
+# MODELOS
+# ============================================================
+models:
+  embedding: "hiiamsid/sentence_similarity_spanish_es"
+  llm: "minimax-m3:cloud"
+  reranker: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+# ============================================================
+# CHUNKS
+# ============================================================
+chunks:
+  size: 600
+  overlap: 100
+
+# ============================================================
+# RECUPERACIÓN
+# ============================================================
+retrieval:
+  k: 10
+  reranker_top_n: 3
+
+# ============================================================
+# RUTAS
+# ============================================================
+paths:
+  documents_folder: "input_docs"
+  qdrant_client: "qdrant_db"
+  qdrant_collection: "rag_chunks"
+
+# ============================================================
+# PROMPTS
+# ============================================================
+prompts:
+  intent: "prompts/intent.txt"
+  rewriting: "prompts/rewriting.txt"
+  normal: "prompts/normal.txt"
+  documents: "prompts/documents.txt"
